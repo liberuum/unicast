@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- No receivers were found while a full-tunnel VPN was up: discovery searched
+  the tunnel, whose address is usually a private one too. It now uses the
+  address that reaches the router of a wired or Wi-Fi default route.
+
 ## 0.1.8 — 2026-09-27
 
 ### Added

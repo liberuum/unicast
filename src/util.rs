@@ -133,6 +133,54 @@ pub fn lan_ip_for(ip: &str) -> Option<Ipv4Addr> {
     }
 }
 
+/// This machine's address on the local network, for discovery. With a full
+/// tunnel VPN up, the route to the internet leaves from the tunnel, whose
+/// address is often private too, so ask for the route to the router instead.
+pub fn lan_ip() -> Option<Ipv4Addr> {
+    let routes = fs::read_to_string("/proc/net/route").unwrap_or_default();
+    default_gateways(&routes)
+        .into_iter()
+        .filter(|(interface, _)| is_ethernet(interface))
+        .find_map(|(_, gateway)| lan_ip_for(&gateway.to_string()).filter(|ip| lan_ipv4(*ip)))
+        .or_else(|| lan_ip_for("1.1.1.1"))
+        .or_else(|| lan_ip_for("239.255.255.250"))
+}
+
+/// Wired and Wi-Fi interfaces report `ARPHRD_ETHER`; VPN tunnels do not.
+fn is_ethernet(interface: &str) -> bool {
+    fs::read_to_string(Path::new("/sys/class/net").join(interface).join("type"))
+        .is_ok_and(|kind| kind.trim() == "1")
+}
+
+/// The interface and gateway of each default route in `/proc/net/route`,
+/// preferred (lowest metric) first.
+fn default_gateways(routes: &str) -> Vec<(String, Ipv4Addr)> {
+    let mut found: Vec<(u32, String, Ipv4Addr)> = routes
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let [interface, destination, gateway, _, _, _, metric, mask, ..] = fields.as_slice()
+            else {
+                return None;
+            };
+            if *destination != "00000000" || *mask != "00000000" {
+                return None;
+            }
+            // The kernel prints the address as a native-endian integer.
+            let gateway = u32::from_str_radix(gateway, 16).ok()?;
+            let gateway = Ipv4Addr::from(gateway.to_ne_bytes());
+            (!gateway.is_unspecified())
+                .then(|| Some((metric.parse().ok()?, (*interface).to_string(), gateway)))?
+        })
+        .collect();
+    found.sort_by_key(|(metric, _, _)| *metric);
+    found
+        .into_iter()
+        .map(|(_, interface, gateway)| (interface, gateway))
+        .collect()
+}
+
 pub fn resolve_ip(host: &str) -> String {
     if host.parse::<IpAddr>().is_ok() {
         return host.to_string();
@@ -408,6 +456,22 @@ pub fn detached_command(program: &Path) -> std::process::Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(target_endian = "little")]
+    fn default_gateways_skip_other_routes_and_sort_by_metric() {
+        let routes = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\n\
+            wlan0\t00000000\t0132A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
+            wlan0\t0032A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n\
+            tun0\t00000000\t00000000\t0001\t0\t0\t50\t00000000\t0\t0\t0\n\
+            tun0\t00000000\t0100080A\t0003\t0\t0\t50\t00000080\t0\t0\t0\n\
+            eth0\t00000000\t0100000A\t0003\t0\t0\t100\t00000000\t0\t0\t0\n\
+            broken line\n";
+        let expected = [("eth0", "10.0.0.1"), ("wlan0", "192.168.50.1")]
+            .map(|(name, ip)| (name.to_string(), ip.parse().expect("ip")));
+        assert_eq!(default_gateways(routes), expected);
+        assert_eq!(default_gateways(""), []);
+    }
 
     #[test]
     fn hms_parses() {
