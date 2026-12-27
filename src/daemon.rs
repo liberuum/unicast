@@ -440,7 +440,7 @@ impl Daemon {
                 return cache.0.clone();
             }
         }
-        let lan = util::lan_ip_for("1.1.1.1").or_else(|| util::lan_ip_for("239.255.255.250"));
+        let lan = util::lan_ip();
         let use_multicast = settings::multicast_discovery();
         let manual = settings::manual_ips();
         let devices = discovery::discover(lan, &manual, use_multicast).await;
