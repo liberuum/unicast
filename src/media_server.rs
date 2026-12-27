@@ -756,7 +756,9 @@ fn ffmpeg_args(file: &std::path::Path, plan: &TranscodePlan, start: Option<f64>)
         args.extend(["-ss".to_string(), format!("{start:.3}")]);
     }
     args.extend(util::ffmpeg_input(file));
-    args.extend(["-map", "0:v:0", "-map", "0:a:0?"].map(String::from));
+    // `V` skips cover art and `?` makes the video optional, so audio-only files
+    // (with or without embedded artwork) stream their soundtrack.
+    args.extend(["-map", "0:V:0?", "-map", "0:a:0?"].map(String::from));
     if plan.vcodec == "copy" {
         args.extend(["-c:v", "copy"].map(String::from));
         if start.is_some() {
@@ -966,6 +968,77 @@ mod tests {
             "audio starts {:.2} s after video",
             audio - video
         );
+    }
+
+    /// An audio-only file has no video to map, and one with cover art has only
+    /// a still picture: both must stream just their soundtrack, from the start
+    /// and after a seek, whether the plan re-encodes or copies video.
+    #[test]
+    fn audio_only_files_stream_without_video() {
+        if std::process::Command::new("ffmpeg")
+            .arg("-version")
+            .output()
+            .is_err()
+        {
+            eprintln!("ffmpeg not available; skipped");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("unicast-audio-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let bare = dir.join("bare.flac");
+        let artwork = dir.join("artwork.flac");
+        let tone = ["-nostdin", "-v", "error", "-f", "lavfi", "-i", "sine=d=4"];
+        let made = std::process::Command::new("ffmpeg")
+            .args(tone)
+            .arg(&bare)
+            .status()
+            .is_ok_and(|status| status.success())
+            && std::process::Command::new("ffmpeg")
+                .args(tone)
+                .args(["-f", "lavfi", "-i", "color=s=64x64:r=1:d=1"])
+                .args(["-map", "0:a", "-map", "1:v", "-c:v", "png"])
+                .args(["-disposition:v", "attached_pic"])
+                .arg(&artwork)
+                .status()
+                .is_ok_and(|status| status.success());
+        if !made {
+            eprintln!("ffmpeg cannot encode the audio test files; skipped");
+            let _ = std::fs::remove_dir_all(&dir);
+            return;
+        }
+        let out = dir.join("out");
+        for (vcodec, gain_db, container) in [
+            ("libx264", 0, TranscodeContainer::FragmentedMp4),
+            ("copy", 6, TranscodeContainer::MpegTs),
+        ] {
+            let plan = TranscodePlan {
+                vcodec: vcodec.to_string(),
+                acodec: "aac".to_string(),
+                gain_db,
+                channels: 1,
+                container,
+            };
+            for source in [&bare, &artwork] {
+                for start in [None, Some(2.0)] {
+                    let ran = std::process::Command::new("ffmpeg")
+                        .args(ffmpeg_args(source, &plan, start))
+                        .stdout(std::fs::File::create(&out).expect("out"))
+                        .status()
+                        .is_ok_and(|status| status.success());
+                    assert!(ran, "ffmpeg stream of {source:?} from {start:?}");
+                    let probe = std::process::Command::new("ffprobe")
+                        .args(["-v", "error", "-show_entries", "stream=codec_type"])
+                        .args(["-of", "default=noprint_wrappers=1:nokey=1"])
+                        .arg(&out)
+                        .output()
+                        .expect("ffprobe");
+                    let kinds = String::from_utf8_lossy(&probe.stdout);
+                    assert!(!kinds.contains("video"), "{source:?}: {kinds}");
+                    assert!(kinds.contains("audio"), "{source:?}: {kinds}");
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     async fn test_server(
