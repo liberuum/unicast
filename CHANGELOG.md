@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `systemctl --user stop` or `disable` on the daemon was undone within
+  seconds by the widget's status poll. The poll now only asks a daemon that
+  is running; opening the panel or using a control starts it. The unit is
+  enabled only when it is first created.
+
 ## 0.1.8 — 2026-09-27
 
 ### Added

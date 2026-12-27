@@ -167,7 +167,7 @@ and each asks first.
 | --- | --- |
 | **Files** | `~/.local/bin/omarchy-castd`, `~/.config/systemd/user/omarchy-castd.service`, `~/.config/omarchy/cast/` (settings), `~/.cache/universal-cast/` (build), `$XDG_RUNTIME_DIR/universal-cast/` (socket, subtitle cache), and `~/.rustup/` / `~/.cargo/registry/` for the build |
 | **Packages** | Setup installs any missing `ffmpeg`, `cmake`, `base-devel`, `rustup` with `omarchy pkg add` (root, asks first) |
-| **Service** | `omarchy-castd.service`, a `systemd --user` unit started at login |
+| **Service** | `omarchy-castd.service`, a `systemd --user` unit started at login. `systemctl --user disable --now omarchy-castd` turns it off until you next open the widget |
 | **Firewall** | With `ufw` enabled, casting to a new TV runs `pkexec ufw allow from <tv-ip> proto tcp to <lan-ip> port 60020` (root, asks each time). Uninstall removes exactly the rules UniCast added; your own rules are never changed. |
 | **Network** | LAN only: SSDP/mDNS discovery, control traffic to the TV, and a media server on port 60020 that serves the TV alone |
 | **Config** | Never edits `shell.json`; bar placement goes through `omarchy plugin enable` |

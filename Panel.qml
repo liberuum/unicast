@@ -126,6 +126,10 @@ Panel {
     process.running = true
     return true
   }
+  // The background poll only asks a daemon that is running: starting one here
+  // would undo `systemctl --user stop` within seconds. Opening the panel or
+  // using a control starts it.
+  function pollStatus() { run(statusProc, ["--no-start", "status"]) }
   function safeRemoteText(value, maximumLength) {
     return Model.safeRemoteText(value, maximumLength)
   }
@@ -355,7 +359,7 @@ Panel {
   }
 
   onOpenedChanged: if (opened) refreshPanel()
-  Component.onCompleted: run(statusProc, ["status"])
+  Component.onCompleted: pollStatus()
 
   Timer {
     id: statusTimer
@@ -363,10 +367,10 @@ Panel {
     running: true
     repeat: true
     onTriggered: {
-      root.run(statusProc, ["status"])
+      root.pollStatus()
       // While the backend is missing, keep asking so the view flips on its own
       // as soon as the setup script has finished.
-      if (!root.backendInstalled) root.run(depsProc, ["deps"])
+      if (!root.backendInstalled) root.run(depsProc, ["--no-start", "deps"])
     }
   }
   Timer {
