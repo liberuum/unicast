@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Widget: Qt 6.12 adds a `Color` type of its own, which hid Omarchy's and left
+  the hover borders and the seek tooltip without their colours.
+
 ## 0.1.8 — 2026-09-27
 
 ### Added
