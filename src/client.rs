@@ -230,9 +230,15 @@ fn ensure() -> bool {
     let Some(executable) = trusted_daemon() else {
         return false;
     };
-    if install_unit(&util::systemd_user_dir(), &executable)
-        && systemctl(&["enable", "--now", UNIT_NAME])
-    {
+    let directory = util::systemd_user_dir();
+    // Enable the unit only when creating it: one that is already there may
+    // have been disabled on purpose.
+    let start: &[&str] = if directory.join(UNIT_NAME).exists() {
+        &["start", UNIT_NAME]
+    } else {
+        &["enable", "--now", UNIT_NAME]
+    };
+    if install_unit(&directory, &executable) && systemctl(start) {
         for _ in 0..60 {
             if ping_sync(Duration::from_millis(500)) {
                 return true;
