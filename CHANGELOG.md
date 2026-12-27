@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Google Cast: audio-only files (mp3, flac and the like) never played: ffmpeg
+  was told to use a video stream they do not have. The same happened over
+  DLNA and AirPlay with audio boost on. Cover art is now skipped.
+
 ## 0.1.8 — 2026-09-27
 
 ### Added
