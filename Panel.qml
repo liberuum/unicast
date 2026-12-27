@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -92,9 +93,9 @@ Panel {
 
   readonly property string pluginDir: Quickshell.env("HOME") + "/.config/omarchy/plugins/universal-cast"
   readonly property string helper: pluginDir + "/bin/omarchy-cast"
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   function open() {
@@ -502,7 +503,7 @@ Panel {
             Item {
               Layout.preferredWidth: Style.space(40)
               Layout.preferredHeight: Style.space(40)
-              BorderSurface { anchors.fill: parent; color: "transparent"; radius: Style.cornerRadius; visible: root.heroHover; borderSpec: Border.controlSpec("hover-cursor", root.foreground, Color.accent) }
+              BorderSurface { anchors.fill: parent; color: "transparent"; radius: Style.cornerRadius; visible: root.heroHover; borderSpec: Border.controlSpec("hover-cursor", root.foreground, Commons.Color.accent) }
               CastIcon { anchors.fill: parent; active: root.casting || root.pendingConnect; foreground: (root.casting || root.pendingConnect) ? root.foreground : root.dim }
               MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onContainsMouseChanged: root.heroHover = containsMouse; onClicked: root.toggleCast() }
             }
@@ -578,14 +579,14 @@ Panel {
                   width: hoverLabelText.implicitWidth + Style.space(12)
                   height: hoverLabelText.implicitHeight + Style.space(6)
                   radius: Style.cornerRadius
-                  color: Color.tooltip.background
+                  color: Commons.Color.tooltip.background
                   border.width: 1
-                  border.color: Color.tooltip.border
+                  border.color: Commons.Color.tooltip.border
                   Text {
                     id: hoverLabelText
                     anchors.centerIn: parent
                     text: root.fmtTime(scrubTrack.hoverTime)
-                    color: Color.tooltip.text
+                    color: Commons.Color.tooltip.text
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.bodySmall
                   }
@@ -866,7 +867,7 @@ Panel {
       visible: receiverRow.hovered
       color: "transparent"
       radius: Style.cornerRadius
-      borderSpec: Border.controlSpec("hover-cursor", root.foreground, Color.accent)
+      borderSpec: Border.controlSpec("hover-cursor", root.foreground, Commons.Color.accent)
     }
 
     MouseArea {

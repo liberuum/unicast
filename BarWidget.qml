@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
   id: root
   moduleName: "universal-cast"
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property bool casting: panelLoader.item ? panelLoader.item.casting === true : false
 
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
