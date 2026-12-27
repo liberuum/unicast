@@ -644,7 +644,10 @@ fn run_session(
         .map_err(|error| format!("could not configure cast socket: {error}"))?;
     timeout_handle.set_write_timeout(Some(SETUP_TIMEOUT)).ok();
 
-    let config = ClientConfig::builder()
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|error| format!("TLS setup failed: {error}"))?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(AcceptAnyCertificate))
         .with_no_client_auth();

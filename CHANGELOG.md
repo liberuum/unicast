@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Updated `quinn-proto`, `quinn-udp`, `rustix`, `rustls`, `rustls-webpki`,
+  `serde_json`, `tokio`, `url` and `webpki-root-certs` to releases that fix
+  their published RustSec advisories.
+
 ## 0.1.8 — 2026-09-27
 
 ### Added
